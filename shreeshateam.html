@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>EduAI Hub — Peer-to-peer Learning Platform (Fixed)</title>
+<style>
+  /* -------------------------
+     Visual design (compact + readable)
+     ------------------------- */
+  :root{
+    --bg:#f5f7fb;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#4f46e5;
+    --accent-2:#06b6d4;
+    --success:#10b981;
+    --danger:#ef4444;
+    --shadow: 0 6px 18px rgba(16,24,40,0.08);
+    --radius:12px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{
+    margin:0;
+    background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
+    color:#0f172a;
+  }
+  .container{
+    max-width:1200px;
+    margin:28px auto;
+    padding:18px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:18px;
+  }
+  header.appbar{
+    grid-column: 1 / -1;
+    display:flex;align-items:center;justify-content:space-between;padding:14px;border-radius:12px;background:linear-gradient(90deg, rgba(79,70,229,0.12), rgba(6,182,212,0.06));box-shadow:var(--shadow);
+  }
+  .brand {display:flex;gap:12px;align-items:center}
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);border:1px solid rgba(15,23,42,0.03)}
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .muted{color:var(--muted);font-size:13px}
+  /* Chat */
+  .chat{display:flex;flex-direction:column;gap:12px;height:560px}
+  .chat-window{overflow:auto;padding:14px;border-radius:10px;background:linear-gradient(180deg, rgba(6,182,212,0.03), rgba(79,70,229,0.02));flex:1;border:1px solid rgba(15,23,42,0.03)}
+  .message{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start}
+  .avatar{width:40px;height:40px;border-radius:8px;background:#eef2ff;color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .bubble{padding:10px 12px;border-radius:12px;background:var(--card);box-shadow:0 4px 12px rgba(2,6,23,0.04);border:1px solid rgba(15,23,42,0.03);max-width:76%}
+  .bubble.ai{background:#0f172a;color:white;border:0}
+  .chat-input{display:flex;gap:8px}
+  input[type="text"]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(15,23,42,0.06);outline:none}
+  button.btn{background:var(--accent);color:white;padding:10px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(79,70,229,0.12)}
+  /* hubs */
+  .hubs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .hub-card{padding:12px;border-radius:12px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid rgba(15,23,42,0.03)}
+  .hub-meta{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .chip{padding:6px 8px;border-radius:999px;background:#f3f4f6;font-size:12px;color:var(--muted)}
+  /* hub modal */
+  .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:200}
+  .modal{width:900px;max-width:94%;background:var(--card);padding:18px;border-radius:12px;box-shadow:0 20px 50px rgba(2,6,23,0.35)}
+  .hub-body{display:flex;gap:14px}
+  .hub-left{flex:1;min-width:360px}
+  .hub-right{width:300px}
+  .qa-card{background:#fbfdff;padding:10px;border-radius:10px;border:1px solid rgba(15,23,42,0.03);margin-bottom:10px}
+  .answer-row{display:flex;gap:8px;margin-top:8px}
+  .member{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:#fff;border:1px solid rgba(15,23,42,0.03)}
+  .xp-badge{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;font-weight:700}
+  .boss-tag{background:#f59e0b;color:white;padding:4px 8px;border-radius:999px;font-weight:700;font-size:12px;margin-left:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .api-key-input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(15,23,42,0.06);
+    margin: 10px 0;
+  }
+  .api-status {
+    padding: 8px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .status-connected {
+    background-color: #10b98120;
+    color: #10b981;
+    border: 1px solid #10b98140;
+  }
+  .status-disconnected {
+    background-color: #ef444420;
+    color: #ef4444;
+    border: 1px solid #ef444440;
+  }
+  @media (max-width:980px){ .container{grid-template-columns:1fr} .hub-body{flex-direction:column} .hub-right{width:100%} }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="appbar card">
+    <div class="brand">
+      <div class="logo">Edu</div>
+      <div>
+        <div style="font-weight:700">EduAI Hub</div>
+        <div class="small">Peer-to-peer learning & AI assistant</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="small">Signed in as <strong id="currentUserName">—</strong></div>
+      <button class="btn" id="setupApiBtn">Setup API Key</button>
+      <button class="btn" id="createHubBtn">+ Create Hub</button>
+    </div>
+  </header>
+
+  <!-- Left: Chat + Hubs list -->
+  <div class="card chat" style="display:flex;flex-direction:column;gap:18px">
+    <div class="section-title">
+      <h3 style="margin:0">AI Chatbot — Ask anything</h3>
+      <div class="small muted">Powered by Google Gemini <span id="apiStatus" class="api-status status-disconnected">API not configured</span></div>
+    </div>
+
+    <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Type your question... (try: What is derivative?)" />
+      <button class="btn" id="sendBtn">Ask AI</button>
+      <button class="ghost" id="clearChatBtn">Clear</button>
+    </div>
+    <div class="small muted">After AI answers, if you're not satisfied you can push the question to any hub (choose which hub).</div>
+  </div>
+
+  <!-- Right: Hubs & Leaderboard -->
+  <aside style="display:flex;flex-direction:column;gap:18px">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><strong>Hubs</strong><div class="small muted">Class & Private / Public hubs</div></div>
+        <div style="display:flex;gap:8px">
+          <input id="hubSearch" placeholder="Search hubs..." style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+          <button class="btn" id="toggleHubDetails">Show/Hide</button>
+        </div>
+      </div>
+      <div class="hubs-grid" id="hubsGrid"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><strong>Leaderboard</strong><div class="small muted">Top contributors (students only)</div></div>
+        <div>
+          <button class="btn" id="showPublicLeaderboard">Public</button>
+          <button class="ghost" id="showLocalLeaderboard">Local</button>
+        </div>
+      </div>
+      <div id="leaderboardArea"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- API Key Setup Modal -->
+<div id="apiKeyModal" class="overlay">
+  <div class="modal">
+    <h3>Google Gemini API Setup</h3>
+    <p class="small muted">To use the AI features, you need to provide a valid Google Gemini API key.</p>
+    
+    <div>
+      <label for="geminiApiKey">Gemini API Key:</label>
+      <input type="password" id="geminiApiKey" class="api-key-input" placeholder="Enter your API key here" />
+      <div class="small muted">Get your API key from <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a></div>
+    </div>
+    
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="ghost" id="closeApiModal">Cancel</button>
+      <button class="btn" id="saveApiKey">Save API Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hub Modal -->
+<div id="hubModalOverlay" class="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 id="hubModalTitle">Hub</h3>
+      <div>
+        <button class="ghost" id="closeHubModal">Close</button>
+      </div>
+    </div>
+    <div class="hub-body">
+      <div class="hub-left">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div><strong>Questions</strong></div>
+          <div class="small muted" id="hubMemberCount"></div>
+        </div>
+        <div id="hubQuestionsList" style="max-height:420px;overflow:auto;padding-right:6px"></div>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input id="hubQuestionInput" placeholder="Post a question to this hub" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+          <button class="btn" id="postHubQuestion">Post</button>
+        </div>
+      </div>
+
+      <div class="hub-right">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div><strong>Members</strong></div>
+          <div><button class="ghost" id="inviteBtn">Invite</button></div>
+        </div>
+
+        <div id="hubMembersList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
+
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button class="ghost" id="hubScheduleBtn">Schedule</button>
+          <button class="ghost" id="hubUploadBtn">Upload Resource</button>
+        </div>
+
+        <div style="margin-top:6px"><strong>Resources</strong></div>
+        <div id="hubResources" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Resource Modal (used only from inside hub) -->
+<div id="uploadModal" class="overlay">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Upload Resource to Hub</h3>
+      <button class="ghost" id="closeUploadModal">Close</button>
+    </div>
+    <div style="margin-top:10px" class="small muted">This upload is client-side placeholder for demo</div>
+    <div style="margin-top:12px">
+      <div style="margin-bottom:8px"><strong>Hub:</strong> <span id="uploadHubName"></span></div>
+      <input type="text" id="resourceDesc" placeholder="Short description" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+      <div style="margin-top:8px">
+        <input type="file" id="resourceFile"/>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+        <button class="ghost" id="cancelUploadBtn">Cancel</button>
+        <button class="btn" id="confirmUploadBtn">Upload</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Schedule Modal (hub context passed via dataset) -->
+<div id="scheduleModal" class="overlay">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Schedule Meeting</h3>
+      <button class="ghost" id="closeScheduleModal">Close</button>
+    </div>
+    <div class="small muted">Choose meeting type and provide time / date</div>
+
+    <div style="margin-top:12px">
+      <label>Type</label><br>
+      <select id="meetingType" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)">
+        <option value="voice">Voice Call</option>
+        <option value="video">Video Call</option>
+        <option value="physical">Live (Physical)</option>
+      </select>
+    </div>
+
+    <div id="meetingTimeBlock" style="margin-top:10px">
+      <label>Time</label><br>
+      <input type="time" id="meetingTime" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+    </div>
+
+    <div id="meetingPhysicalBlock" style="display:none;margin-top:10px">
+      <label>Date</label><br>
+      <input type="date" id="meetingDate" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/><br><br>
+      <label>Day (text)</label><br>
+      <input type="text" id="meetingDay" placeholder="e.g. Monday" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/><br><br>
+      <label>Time</label><br>
+      <input type="time" id="meetingPhysicalTime" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="ghost" id="cancelScheduleBtn">Cancel</button>
+      <button class="btn" id="saveScheduleBtn">Schedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- Authentication Modal -->
+<div id="authModal" class="overlay" style="display:flex">
+  <div class="modal">
+    <h3>Welcome to EduAI Hub — Demo</h3>
+    <p class="small muted">Please choose a role for this demo session:</p>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" id="roleStudentBtn">I'm a Student</button>
+      <button class="btn" id="roleTeacherBtn">I'm a Teacher</button>
+    </div>
+    <p class="small muted" style="margin-top:10px">This is a client-side demo — no real authentication. Choose role to continue.</p>
+  </div>
+</div>
+<!-- Login Modal -->
+<div id="loginModal" class="overlay" style="display:flex">
+  <div class="modal">
+    <h3>EduAI Hub Login</h3>
+    <p class="small muted">Enter your username and password to continue</p>
+    <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px">
+      <input type="text" id="loginUsername" placeholder="Username" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+      <input type="password" id="loginPassword" placeholder="Password" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+      <button class="btn" id="loginBtn">Login</button>
+    </div>
+    <p class="small muted" style="margin-top:10px">Demo credentials: <br>Username: <strong>student</strong>, Password: <strong>1234</strong><br>Username: <strong>teacher</strong>, Password: <strong>abcd</strong></p>
+  </div>
+</div>
+
+<script>
+    const loginModal = document.getElementById('loginModal');
+const loginBtn = document.getElementById('loginBtn');
+
+loginBtn.addEventListener('click', () => {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+
+  // Demo login credentials
+  if (username === 'student' && password === '1234') {
+    currentUser = { id: 'user_1', name: 'Alex Student', role: 'student', xp: 120 };
+    loginModal.style.display = 'none';
+    document.getElementById('currentUserName').textContent = currentUser.name;
+    renderAll();
+    updateApiStatus();
+  } else if (username === 'teacher' && password === 'abcd') {
+    currentUser = { id: 'teacher_1', name: 'Prof. Rita', role: 'teacher', xp: 0 };
+    loginModal.style.display = 'none';
+    document.getElementById('currentUserName').innerHTML = currentUser.name + ' <span class="boss-tag">Boss</span>';
+    renderAll();
+    updateApiStatus();
+  } else {
+    alert('Invalid username or password!');
+  }
+});
+
+/* ===========================
+   Main app state & helpers
+   =========================== */
+let currentUser = null; // will be set at auth
+const teacherUser = { id: 'teacher_1', name: 'Prof. Rita', role: 'teacher', xp: 0 }; // teacher is boss and won't earn xp
+let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
+
+// initial state with sample hubs and members
+let state = {
+  hubs: [
+    {
+      id: 'class_math',
+      name: 'Calculus - Class 12A',
+      type: 'class',
+      teacher: teacherUser,
+      members: [
+        { id: 'user_1', name: 'Alex Student', role: 'student', xp: 120 },
+        teacherUser,
+        { id: 'user_2', name: 'Sam', role: 'student', xp: 40 },
+        { id: 'user_3', name: 'Priya', role: 'student', xp: 60 }
+      ],
+      questions: [],
+      resources: [],
+      meetings: []
+    },
+    {
+      id: 'class_cs',
+      name: 'Intro to Programming',
+      type: 'class',
+      teacher: teacherUser,
+      members: [
+        { id: 'user_1', name: 'Alex Student', role: 'student', xp: 120 },
+        teacherUser,
+        { id: 'user_4', name: 'Mina', role: 'student', xp: 90 }
+      ],
+      questions: [],
+      resources: [],
+      meetings: []
+    }
+  ],
+  privateHubs: [],
+  notifications: []
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem('eduai_state_v2') || 'null');
+  if (saved) state = saved;
+} catch (e) { console.warn('restore failed', e) }
+
+function persist() { localStorage.setItem('eduai_state_v2', JSON.stringify(state)); }
+
+/* ---------------------------
+   Utility functions
+   --------------------------- */
+function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+function escapeHTML(s){ if (!s) return ''; return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function findHubById(id){ return (state.hubs.concat(state.privateHubs)).find(h=>h.id===id); }
+function getAllHubs(){ return state.hubs.concat(state.privateHubs); }
+
+/* ---------------------------
+   Authentication (demo)
+   --------------------------- */
+const authOverlay = document.getElementById('authModal');
+document.getElementById('roleStudentBtn').addEventListener('click', ()=> setRole('student'));
+document.getElementById('roleTeacherBtn').addEventListener('click', ()=> setRole('teacher'));
+
+function setRole(role){
+  // sample demo user: you can change name below if needed
+  if (role === 'teacher') {
+    currentUser = { id: teacherUser.id, name: teacherUser.name, role: 'teacher', xp: 0 };
+  } else {
+    // Student demo user
+    currentUser = { id: 'user_1', name: 'Alex Student', role: 'student', xp: 120 };
+  }
+  document.getElementById('currentUserName').textContent = currentUser.name + (currentUser.role === 'teacher' ? ' ' + '<span class="boss-tag">Boss</span>' : '');
+  authOverlay.style.display = 'none';
+  renderAll();
+  updateApiStatus();
+}
+
+/* ---------------------------
+   API Key Management
+   --------------------------- */
+const apiKeyModal = document.getElementById('apiKeyModal');
+const apiKeyInput = document.getElementById('geminiApiKey');
+const apiStatus = document.getElementById('apiStatus');
+
+document.getElementById('setupApiBtn').addEventListener('click', () => {
+  apiKeyInput.value = geminiApiKey;
+  apiKeyModal.style.display = 'flex';
+});
+
+document.getElementById('closeApiModal').addEventListener('click', () => {
+  apiKeyModal.style.display = 'none';
+});
+
+document.getElementById('saveApiKey').addEventListener('click', () => {
+  const key = apiKeyInput.value.trim();
+  if (key) {
+    geminiApiKey = key;
+    localStorage.setItem('gemini_api_key', key);
+    apiKeyModal.style.display = 'none';
+    updateApiStatus();
+    alert('API key saved successfully!');
+  } else {
+    alert('Please enter a valid API key');
+  }
+});
+
+function updateApiStatus() {
+  if (geminiApiKey) {
+    apiStatus.textContent = 'API Connected';
+    apiStatus.className = 'api-status status-connected';
+  } else {
+    apiStatus.textContent = 'API not configured';
+    apiStatus.className = 'api-status status-disconnected';
+  }
+}
+
+/* ---------------------------
+   Rendering: Hubs list
+   --------------------------- */
+const hubsGrid = document.getElementById('hubsGrid');
+const leaderboardArea = document.getElementById('leaderboardArea');
+
+function renderAll(){
+  renderHubs();
+  renderLeaderboardsPublic();
+  persist();
+}
+function renderHubs(filter=''){
+  hubsGrid.innerHTML = '';
+  const hubs = getAllHubs().filter(h=>h.name.toLowerCase().includes(filter.toLowerCase()));
+  hubs.forEach(hub=>{
+    const el = document.createElement('div');
+    el.className = 'hub-card';
+    el.innerHTML = `
+      <div class="hub-meta">
+        <div style="width:46px;height:46px;border-radius:8px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-weight:700">${hub.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="font-weight:700">${escapeHTML(hub.name)} <span class="chip">${hub.type === 'class' ? 'Class Hub' : (hub.type === 'private' ? 'Private' : 'Public')}</span></div>
+          <div class="small muted">Teacher: ${hub.teacher ? escapeHTML(hub.teacher.name) : '—'}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small muted">${hub.members.length} members</div>
+          <div style="margin-top:6px">
+            <button class="btn" data-open="${hub.id}">Open</button>
+          </div>
+        </div>
+      </div>
+    `;
+    hubsGrid.appendChild(el);
+  });
+
+  // attach open listeners
+  document.querySelectorAll('[data-open]').forEach(b=> b.addEventListener('click', e=>{
+    const id = e.currentTarget.getAttribute('data-open');
+    openHubModal(id);
+  }));
+}
+
+/* ---------------------------
+   Create Hub (students limit 2 private; teacher can create public)
+   --------------------------- */
+document.getElementById('createHubBtn').addEventListener('click', ()=> {
+  const name = prompt('Enter hub name:');
+  if (!name) return;
+  if (!currentUser) return alert('Choose role first (student/teacher)');
+  if (currentUser.role === 'student'){
+    // count student's private hubs
+    const created = state.privateHubs.filter(h=>h.creatorId === currentUser.id).length;
+    if (created >= 2) return alert('You have reached 2 private hubs limit.');
+    const hub = { id: uid('priv'), name, type: 'private', creatorId: currentUser.id, teacher: null, members: [ {...currentUser} ], questions: [], resources: [], meetings: [] };
+    state.privateHubs.push(hub);
+  } else {
+    // teacher creates Public hub - for demo we'll auto-add sample members and teacher
+    const hub = { id: uid('pub'), name, type: 'public', teacher: teacherUser, members: [ {...teacherUser}, {id:'user_2',name:'Sam',role:'student',xp:40}, {id:'user_3',name:'Priya',role:'student',xp:60}, {...currentUser}], questions: [], resources: [], meetings: [] };
+    state.hubs.push(hub);
+  }
+  renderAll();
+});
+
+/* ---------------------------
+   Chat UI + Gemini API
+   --------------------------- */
+const chatWindow = document.getElementById('chatWindow');
+const chatInput = document.getElementById('chatInput');
+document.getElementById('sendBtn').addEventListener('click', sendQuestion);
+document.getElementById('clearChatBtn').addEventListener('click', ()=> { chatWindow.innerHTML=''; lastAIResponse=null; });
+
+let lastAIResponse = null;
+
+function appendMessage(who, html, isAI=false){
+  const wrap = document.createElement('div');
+  wrap.className = 'message';
+  const av = document.createElement('div');
+  av.className = 'avatar';
+  av.innerHTML = (who === 'ai') ? 'AI' : (who === 'user' ? (currentUser ? currentUser.name.split(' ').map(x=>x[0]).join('').slice(0,2) : 'U') : 'S');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble' + (isAI ? ' ai' : '');
+  bubble.innerHTML = html;
+  wrap.appendChild(av);
+  wrap.appendChild(bubble);
+  chatWindow.appendChild(wrap);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+async function sendQuestion(){
+  const q = chatInput.value.trim();
+  if (!q) return;
+  if (!currentUser) return alert('Please select Student or Teacher first at the top of the page.');
+  
+  // Check if API key is configured
+  if (!geminiApiKey) {
+    appendMessage('ai', `<strong>API Key Required:</strong><br>Please set up your Google Gemini API key to use the AI features. Click the "Setup API Key" button in the top right.`, true);
+    return;
+  }
+  
+  appendMessage('user', `<strong>${escapeHTML(currentUser.name)}</strong><br>${escapeHTML(q)}`);
+  chatInput.value = '';
+  appendMessage('ai', `<em>AI is thinking...</em>`, true);
+
+  try {
+    const aiText = await callGeminiAPI(q);
+    // remove last thinking bubble
+    const msgs = chatWindow.querySelectorAll('.message');
+    const last = msgs[msgs.length - 1];
+    if (last && last.innerText.includes('AI is thinking')) last.remove();
+
+    lastAIResponse = { question: q, answer: aiText };
+    appendMessage('ai', `<strong>Answer:</strong><br>${escapeHTML(aiText)}`, true);
+
+    // follow-up buttons
+    const followHtml = `
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <div class="small muted">Did you understand this topic?</div>
+        <button class="btn" data-follow="yes">Yes</button>
+        <button class="ghost" data-follow="no">No</button>
+      </div>
+    `;
+    appendMessage('ai', followHtml, true);
+
+    // attach handlers (delegation)
+    setTimeout(()=> {
+      chatWindow.querySelectorAll('[data-follow]').forEach(btn=>{
+        btn.onclick = (ev)=> {
+          const val = ev.currentTarget.getAttribute('data-follow');
+          if (val === 'yes'){
+            appendMessage('ai', `Great! Would you like 2 practice questions?<div style="margin-top:8px"><button class="btn" data-practice="yes">Yes</button> <button class="ghost" data-practice="no">No</button></div>`, true);
+            setTimeout(()=> {
+              chatWindow.querySelectorAll('[data-practice]').forEach(p => p.onclick = (e) => {
+                if (e.currentTarget.getAttribute('data-practice') === 'yes') openPractice(lastAIResponse);
+                else appendMessage('ai', 'Okay — ask more questions when ready.', true);
+              });
+            }, 30);
+          } else {
+            // not understood: show options including push to hub
+            appendMessage('ai', `Sorry! Choose one:<div style="margin-top:8px"><button class="btn" data-next="in-depth">More in-depth</button> <button class="ghost" data-next="youtube">YouTube / Links</button> <button class="ghost" data-next="pushHub">Push to a Hub</button></div>`, true);
+            setTimeout(()=> {
+              chatWindow.querySelectorAll('[data-next]').forEach(n => n.onclick = (ev) => {
+                const choice = ev.currentTarget.getAttribute('data-next');
+                if (choice === 'in-depth') appendMessage('ai', `<strong>In-depth:</strong><br>${escapeHTML(aiText)}<div class="small muted">[Expanded explanation]</div>`, true);
+                else if (choice === 'youtube') appendMessage('ai', `<div class="small muted">External resources:</div><ul><li><a href="https://www.youtube.com" target="_blank">YouTube example</a></li><li><a href="https://en.wikipedia.org" target="_blank">Wikipedia</a></li></ul>`, true);
+                else if (choice === 'pushHub') showPushToHubDialog(q);
+              });
+            }, 30);
+          }
+        };
+      });
+    }, 80);
+
+  } catch (err){
+    console.error(err);
+    appendMessage('ai', `<span style="color:${'red'}">Error: ${err.message || 'Failed to get response from AI'}</span>`, true);
+  }
+}
+
+/* ---------------------------
+   Gemini API implementation
+   --------------------------- */
+async function callGeminiAPI(question) {
+  if (!geminiApiKey) {
+    throw new Error('API key not configured');
+  }
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: `You are an educational assistant. Answer: ${question}` }
+              ]
+            }
+          ]
+          // you can include generationConfig if needed
+        })
+      }
+    );
+    
+    if (!response.ok) {
+      const err = await response.json().catch(()=> ({}));
+      throw new Error(err.error?.message || `API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log("Gemini response (with correct model):", data);
+
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response from Gemini.";
+  } catch (error) {
+    console.error("Gemini API error:", error);
+    throw new Error(`Failed to get response: ${error.message}`);
+  }
+}
+
+/* ---------------------------
+   Practice modal
+   --------------------------- */
+function openPractice(lastAI){
+  if (!lastAI) return alert('No recent AI answer to practice on.');
+  const modalHtml = `
+    <div style="padding:12px">
+      <div style="font-weight:700;margin-bottom:8px">Practice for: ${escapeHTML(lastAI.question)}</div>
+      <div style="margin-bottom:8px"><strong>Q1: </strong>Explain the main idea in one sentence.</div>
+      <div style="margin-bottom:12px"><strong>Q2: </strong>Write a short practice problem.</div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn" onclick="closePractice()">Close</button></div>
+    </div>
+  `;
+  appendMessage('ai', modalHtml, true);
+}
+function closePractice(){ /* nothing special for now */ }
+
+/* ---------------------------
+   Push to hub prompt (from chat)
+   --------------------------- */
+function showPushToHubDialog(questionText){
+  const hubs = getAllHubs();
+  if (!hubs.length) return appendMessage('ai','<div class="small muted">No hubs available to push to.</div>', true);
+
+  const selectId = uid('push');
+  const options = hubs.map(h => `<option value="${h.id}">${escapeHTML(h.name)} (${h.type})</option>`).join('');
+  const html = `
+    <div style="margin-top:8px">
+      <div class="small muted">Select a hub to push the question into:</div>
+      <select id="${selectId}" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06);margin-top:8px">${options}</select>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="ghost" id="${selectId}_cancel">Cancel</button>
+        <button class="btn" id="${selectId}_confirm">Push</button>
+      </div>
+    </div>
+  `;
+  appendMessage('ai', html, true);
+
+  setTimeout(()=>{
+    const sel = document.getElementById(selectId);
+    document.getElementById(`${selectId}_cancel`).onclick = ()=> appendMessage('ai','<div class="small muted">Push cancelled.</div>', true);
+    document.getElementById(`${selectId}_confirm`).onclick = ()=> {
+      const hubId = sel.value;
+      const hub = findHubById(hubId);
+      if (!hub) return alert('Hub not found');
+      const q = { id: uid('q'), author: {...currentUser}, text: questionText, answers: [], createdAt: Date.now() };
+      hub.questions.push(q);
+      persist();
+      renderAll();
+      appendMessage('ai', `<div class="small muted">Question pushed to <strong>${escapeHTML(hub.name)}</strong>. You can open the hub to collaborate.</div>`, true);
+    };
+  },60);
+}
+
+/* ---------------------------
+   Hub Modal & interactions
+   --------------------------- */
+const hubOverlay = document.getElementById('hubModalOverlay');
+const hubModalTitle = document.getElementById('hubModalTitle');
+const hubQuestionsList = document.getElementById('hubQuestionsList');
+const hubMembersList = document.getElementById('hubMembersList');
+const hubResourcesDiv = document.getElementById('hubResources');
+let activeHubId = null;
+
+document.getElementById('closeHubModal').addEventListener('click', ()=> { hubOverlay.style.display='none'; activeHubId=null; });
+document.getElementById('postHubQuestion').addEventListener('click', ()=> {
+  const txt = document.getElementById('hubQuestionInput').value.trim();
+  if (!txt) return alert('Type a question');
+  const hub = findHubById(activeHubId);
+  if (!hub) return;
+  hub.questions.push({ id: uid('q'), author: {...currentUser}, text: txt, answers: [], createdAt:Date.now() });
+  document.getElementById('hubQuestionInput').value = '';
+  persist(); renderHubModal(activeHubId);
+});
+
+function openHubModal(hubId){
+  activeHubId = hubId;
+  renderHubModal(hubId);
+  hubOverlay.style.display = 'flex';
+}
+
+function renderHubModal(hubId){
+  const hub = findHubById(hubId);
+  if (!hub) return alert('Hub not found');
+  hubModalTitle.innerHTML = escapeHTML(hub.name) + (hub.type === 'public' ? ' <span class="chip">Public</span>' : '');
+  document.getElementById('hubMemberCount').textContent = `${hub.members.length} members`;
+  // questions
+  hubQuestionsList.innerHTML = '';
+  if (hub.questions.length === 0) hubQuestionsList.innerHTML = `<div class="small muted">No questions yet.</div>`;
+  // reverse order (newest first)
+  hub.questions.slice().reverse().forEach(q=>{
+    const qcard = document.createElement('div');
+    qcard.className = 'qa-card';
+    qcard.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="flex:1">
+          <div style="font-weight:700">${escapeHTML(q.text)}</div>
+          <div class="small muted">Asked by ${escapeHTML(q.author.name)}</div>
+          <div id="answers_${q.id}" style="margin-top:8px">
+            ${q.answers.map(a=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+              <div style="width:36px;height:36px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center">${escapeHTML(a.author.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</div>
+              <div style="flex:1">${escapeHTML(a.text)}<div class="small muted">by ${escapeHTML(a.author.name)} • ${a.upvotes || 0} upvotes</div></div>
+              <div><button class="btn upvote" data-q="${q.id}" data-a="${a.id}">▲ Upvote</button></div>
+            </div>`).join('')}
+          </div>
+          <div class="answer-row">
+            <input type="text" id="answerInput_${q.id}" placeholder="Write an answer..." style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"/>
+            <button class="btn postAnswerBtn" data-q="${q.id}">Answer</button>
+          </div>
+        </div>
+      </div>
+    `;
+    hubQuestionsList.appendChild(qcard);
+  });
+
+  // members
+  hubMembersList.innerHTML = '';
+  hub.members.forEach(m=>{
+    const div = document.createElement('div');
+    div.className = 'member';
+    div.innerHTML = `<div style="width:36px;height:36px;border-radius:8px;background:#eef2ff;display:flex;align-items:center;justify-content:center">${escapeHTML(m.name.split(' ').map(x=>x[0]).join('').slice(0,2))}</div>
+      <div style="flex:1"><strong>${escapeHTML(m.name)}</strong> <div class="small muted">${m.role || 'student'}</div></div>
+      <div>${m.role === 'teacher' ? '<span class="boss-tag">Boss</span>' : '<span class="xp-badge">'+(m.xp||0)+' XP</span>'}</div>`;
+    hubMembersList.appendChild(div);
+  });
+
+  // resources
+  hubResourcesDiv.innerHTML = '';
+  if (!hub.resources.length) hubResourcesDiv.innerHTML = '<div class="small muted">No resources</div>';
+  hub.resources.forEach(r=>{
+    const rdiv = document.createElement('div');
+    rdiv.className = 'member';
+    rdiv.style.justifyContent = 'space-between';
+    rdiv.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><div style="width:36px;height:36px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center">${escapeHTML(r.name.split('.').pop().toUpperCase())}</div><div><strong>${escapeHTML(r.name)}</strong><div class="small muted">${escapeHTML(r.description||'')}</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><button class="ghost viewRes" data-id="${r.id}">View</button><button class="btn downloadRes" data-id="${r.id}">Download</button></div>`;
+    hubResourcesDiv.appendChild(rdiv);
+  });
+
+  // attach post answer handlers
+  document.querySelectorAll('.postAnswerBtn').forEach(btn => btn.onclick = (e) => {
+    const qid = e.currentTarget.dataset.q;
+    const input = document.getElementById(`answerInput_${qid}`);
+    if (!input) return;
+    const txt = input.value.trim();
+    if (!txt) return alert('Type an answer');
+    const hub = findHubById(hubId);
+    const qobj = hub.questions.find(q=>q.id===qid);
+    const ans = { id: uid('ans'), author: {...currentUser}, text: txt, upvotes: 0 };
+    qobj.answers.push(ans);
+    input.value = '';
+    persist(); renderHubModal(hubId); renderAll();
+  });
+
+  // attach upvote handlers (update xp in real time)
+  document.querySelectorAll('.upvote').forEach(btn => btn.onclick = (e) => {
+    const qid = e.currentTarget.dataset.q;
+    const aid = e.currentTarget.dataset.a;
+    const hub = findHubById(hubId);
+    const qobj = hub.questions.find(q=>q.id===qid);
+    const ans = qobj.answers.find(a=>a.id===aid);
+    ans.upvotes = (ans.upvotes || 0) + 1;
+
+    // Award XP when upvotes exceed half of hub members (and not already awarded)
+    if (!ans.upvotedAwarded && ans.upvotes > Math.floor(hub.members.length / 2)) {
+      ans.upvotedAwarded = true;
+      // find the author in hub.members (or add if not present) and award XP if student
+      let authorInHub = hub.members.find(m => m.id === ans.author.id);
+      if (!authorInHub) {
+        // add to hub members (this happens in real systems if author is external)
+        authorInHub = { id: ans.author.id, name: ans.author.name, role: ans.author.role || 'student', xp: ans.author.xp || 0 };
+        hub.members.push(authorInHub);
+      }
+      if (authorInHub.role !== 'teacher') {
+        authorInHub.xp = (authorInHub.xp || 0) + 20;
+        // Also update any other occurrences of that user across hubs (for leaderboard consistency)
+        propagateXPToState(authorInHub.id, authorInHub.xp);
+      }
+      state.notifications.unshift({ text: `${authorInHub.name} received 20 XP for accepted answer in ${hub.name}`, at: Date.now() });
+    }
+    persist(); renderHubModal(hubId); renderAll();
+  });
+
+  // view/download handlers inside modal
+  hubResourcesDiv.querySelectorAll('.viewRes').forEach(b => b.onclick = (e) => {
+    const r = hub.resources.find(r=>r.id===e.currentTarget.dataset.id);
+    if (!r) return alert('Resource missing');
+    if (r.blob) window.open(URL.createObjectURL(r.blob),'_blank');
+    else alert('No preview available in demo.');
+  });
+  hubResourcesDiv.querySelectorAll('.downloadRes').forEach(b => b.onclick = (e) => {
+    const r = hub.resources.find(r=>r.id===e.currentTarget.dataset.id);
+    if (!r) return alert('Resource missing');
+    if (r.blob){
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(r.blob); a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
+    } else {
+      const blob = new Blob([r.description||'placeholder'],{type:'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = r.name; document.body.appendChild(a); a.click(); a.remove();
+    }
+  });
+
+  // attach schedule & upload handlers for this hub
+  document.getElementById('hubScheduleBtn').onclick = ()=> {
+    // open schedule modal with context
+    document.getElementById('scheduleModal').style.display = 'flex';
+    document.getElementById('saveScheduleBtn').dataset.hub = hubId;
+  };
+  document.getElementById('hubUploadBtn').onclick = ()=> {
+    document.getElementById('uploadModal').style.display = 'flex';
+    document.getElementById('uploadHubName').textContent = hub.name;
+    document.getElementById('confirmUploadBtn').dataset.hub = hubId;
+  };
+}
+
+/* ---------------------------
+   propagate xp across hubs (so leaderboard shows updated xp)
+   --------------------------- */
+function propagateXPToState(userId, newXp){
+  // update occurrences in hubs and privateHubs
+  (state.hubs.concat(state.privateHubs)).forEach(h=>{
+    h.members.forEach(m=>{ if (m.id === userId) m.xp = newXp; });
+  });
+}
+
+/* ---------------------------
+   Upload modal logic (hub-only)
+   --------------------------- */
+document.getElementById('closeUploadModal').addEventListener('click', ()=> document.getElementById('uploadModal').style.display = 'none');
+document.getElementById('cancelUploadBtn').addEventListener('click', ()=> document.getElementById('uploadModal').style.display = 'none');
+document.getElementById('confirmUploadBtn').addEventListener('click', async ()=>{
+  const hubId = document.getElementById('confirmUploadBtn').dataset.hub;
+  const hub = findHubById(hubId);
+  if (!hub) return alert('Hub context missing');
+  const desc = document.getElementById('resourceDesc').value.trim();
+  const fileInput = document.getElementById('resourceFile');
+  let blob = null, name = 'resource_' + Date.now() + '.txt';
+  if (fileInput.files && fileInput.files.length > 0){
+    const f = fileInput.files[0];
+    blob = f.slice(0,f.size,f.type);
+    name = f.name;
+  }
+  const res = { id: uid('res'), name, description: desc, uploader: {...currentUser}, blob, createdAt: Date.now() };
+  hub.resources.push(res);
+  persist();
+  document.getElementById('uploadModal').style.display = 'none';
+  document.getElementById('resourceDesc').value=''; document.getElementById('resourceFile').value='';
+  renderHubModal(hubId);
+  renderAll();
+});
+
+/* ---------------------------
+   Schedule modal logic
+   --------------------------- */
+document.getElementById('closeScheduleModal').addEventListener('click', ()=> document.getElementById('scheduleModal').style.display='none');
+document.getElementById('cancelScheduleBtn').addEventListener('click', ()=> document.getElementById('scheduleModal').style.display='none');
+document.getElementById('meetingType').addEventListener('change', ()=>{
+  const t = document.getElementById('meetingType').value;
+  document.getElementById('meetingTimeBlock').style.display = (t === 'voice' || t === 'video') ? 'block' : 'none';
+  document.getElementById('meetingPhysicalBlock').style.display = (t === 'physical') ? 'block' : 'none';
+});
+document.getElementById('saveScheduleBtn').addEventListener('click', ()=>{
+  const hubId = document.getElementById('saveScheduleBtn').dataset.hub;
+  const hub = findHubById(hubId);
+  if (!hub) return alert('Hub not found for scheduling');
+  const type = document.getElementById('meetingType').value;
+  let meeting = { id: uid('meet'), type, createdBy: {...currentUser}, createdAt: Date.now() };
+  if (type === 'physical'){
+    const date = document.getElementById('meetingDate').value;
+    const day = document.getElementById('meetingDay').value;
+    const time = document.getElementById('meetingPhysicalTime').value;
+    if (!date || !time || !day) return alert('Provide date, day and time for physical meeting');
+    meeting.when = `${day}, ${date} ${time}`;
+  } else {
+    const time = document.getElementById('meetingTime').value;
+    if (!time) return alert('Provide a time for call');
+    meeting.when = time;
+  }
+  hub.meetings.push(meeting);
+  state.notifications.unshift({ text:`${currentUser.name} scheduled ${type} for ${hub.name} at ${meeting.when}`, at: Date.now() });
+  persist();
+  document.getElementById('scheduleModal').style.display = 'none';
+  renderHubModal(hubId);
+  renderAll();
+});
+
+/* ---------------------------
+   Leaderboards
+   --------------------------- */
+document.getElementById('showPublicLeaderboard').addEventListener('click', renderLeaderboardsPublic);
+document.getElementById('showLocalLeaderboard').addEventListener('click', ()=> renderLeaderboardsLocal(activeHubId));
+
+function renderLeaderboardsPublic(){
+  leaderboardArea.innerHTML = '';
+  // collage of unique users across all hubs
+  const usersMap = {};
+  (state.hubs.concat(state.privateHubs)).forEach(h=>{
+    h.members.forEach(m=>{
+      if (!usersMap[m.id]) usersMap[m.id] = {...m};
+      else usersMap[m.id].xp = Math.max(usersMap[m.id].xp || 0, m.xp || 0);
+    });
+  });
+  const arr = Object.values(usersMap).filter(u => u.role !== 'teacher').sort((a,b)=> (b.xp||0)-(a.xp||0));
+  if (!arr.length) leaderboardArea.innerHTML = '<div class="small muted">No student data yet</div>';
+  arr.forEach(u=>{
+    const div = document.createElement('div');
+    div.className = 'member';
+    div.style.justifyContent = 'space-between';
+    div.innerHTML = `<div><strong>${escapeHTML(u.name)}</strong><div class="small muted">${u.role || 'student'}</div></div><div class="xp-badge">${u.xp||0} XP</div>`;
+    leaderboardArea.appendChild(div);
+  });
+}
+function renderLeaderboardsLocal(hubId){
+  leaderboardArea.innerHTML = '';
+  const hub = hubId ? findHubById(hubId) : state.hubs[0];
+  if (!hub) { leaderboardArea.innerHTML = '<div class="small muted">No hubs yet</div>'; return; }
+  const students = hub.members.filter(m=>m.role !== 'teacher').sort((a,b)=> (b.xp||0)-(a.xp||0));
+  students.forEach(s=>{
+    const div = document.createElement('div');
+    div.className = 'member';
+    div.style.justifyContent = 'space-between';
+    div.innerHTML = `<div><strong>${escapeHTML(s.name)}</strong><div class="small muted">${s.role || 'student'}</div></div><div class="xp-badge">${s.xp||0} XP</div>`;
+    leaderboardArea.appendChild(div);
+  });
+}
+
+/* ---------------------------
+   Search & misc UI
+   --------------------------- */
+document.getElementById('hubSearch').addEventListener('input', (e)=> renderHubs(e.target.value));
+document.getElementById('toggleHubDetails').addEventListener('click', ()=> {
+  const cur = localStorage.getItem('hubDetailsVisible') === 'true';
+  localStorage.setItem('hubDetailsVisible', (!cur).toString());
+  renderHubs(document.getElementById('hubSearch').value);
+});
+
+/* ---------------------------
+   Init & seed demo
+   --------------------------- */
+if (!currentUser) {
+  // show auth modal already visible
+} else {
+  renderAll();
+}
+// Initialize API status
+updateApiStatus();
+
+</script>
+</body>
+</html>
